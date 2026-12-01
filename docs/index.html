@@ -676,7 +676,12 @@
         return `<tr class="store-divider" data-store-group="${idx}" style="cursor:pointer;"><td colspan="${days.length + 1}" class="sticky-col">[−] SUCURSAL · ${st}</td></tr>` +
           sw.map(w => `<tr data-store-row="${idx}"><td class="sticky-col" style="font-weight:600;white-space:nowrap;">${w}</td>${days.map(d => {
             const rec = map[`${st}|${w}|${d}`];
-            if (!rec) return '<td class="num" style="color:var(--line);">·</td>';
+            if (!rec) {
+              if (isOnVacation(w, d)) {
+                return `<td class="num" title="Vacaciones"><span class="cell-tag sig-spec">Vaca</span></td>`;
+              }
+              return '<td class="num" style="color:var(--line);">·</td>';
+            }
             const lbl = ["Falta", "Vacaciones", "Incapacidad", "Permiso"].includes(rec.estado) ? rec.estado.slice(0, 4) : rec.hora.slice(0, 5);
             return `<td class="num" title="${rec.estado} | Ent: ${rec.hora}${rec.salida ? ' | Sal: ' + rec.salida : ''}"><span class="cell-tag ${statusClass(rec.estado)}">${lbl}</span></td>`;
           }).join("")}</tr>`).join("");
