@@ -116,6 +116,8 @@
     .sig-late { color: var(--red); font-weight: 600; }
     .sig-spec { color: var(--muted); font-weight: 600; }
     .cell-tag {
+      display: inline-block; padding: 1px 5px; border: 1px solid currentColor;
+      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-variant-numeric: tabular-nums;
       display: inline-block; padding: 2px 6px; border: 1px solid transparent;
       font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
     }
@@ -228,7 +230,13 @@
           </div>
         </div>
       </div>
-      <div class="status-bar" id="status-checkboxes"></div>
+      <div class="status-bar" style="align-items:center;">
+        <label class="chk-pill" style="border-color:var(--accent);font-weight:600;">
+          <input type="checkbox" id="f-only-active" checked /><span>Solo activos</span>
+        </label>
+        <span style="color:var(--line);">|</span>
+        <div id="status-checkboxes" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
     </section>
 
     <!-- Gráficas -->
@@ -505,12 +513,16 @@
     }
 
     function renderEmployeesPanel() {
+      const inactive = new Set(appConfig.inactivePins || ["6771"]);
       const pins = [...new Set(allRecords.map(r => r.pin))].sort((a, b) => Number(a) - Number(b));
       const container = document.getElementById("emp-list");
       container.innerHTML = pins.map(pin => `
         <div style="display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px;background:var(--surface);">
           <span class="mono" style="font-size:11px;font-weight:600;min-width:54px;">PIN ${pin}</span>
           <input type="text" data-emp-pin="${pin}" value="${(employeeNames[pin] || "").replace(/"/g, '&quot;')}" placeholder="Nombre..." />
+          <label style="display:flex;align-items:center;gap:3px;font-size:10.5px;white-space:nowrap;cursor:pointer;" title="Desmarcar si ya no trabaja en la empresa">
+            <input type="checkbox" data-emp-active="${pin}" ${!inactive.has(pin) ? "checked" : ""} /> Activo
+          </label>
         </div>
       `).join("");
       container.querySelectorAll("input[data-emp-pin]").forEach(inp => {
@@ -520,6 +532,17 @@
           localStorage.setItem("checador_employees", JSON.stringify(employeeNames));
           allRecords.forEach(r => { if (r.pin === pin && name) r.nombre = name; });
           postToSheets({ type: "employee", pin, name });
+          applyFilters();
+        });
+      });
+      container.querySelectorAll("input[data-emp-active]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const pin = cb.dataset.empActive;
+          const set = new Set(appConfig.inactivePins || ["6771"]);
+          if (cb.checked) set.delete(pin); else set.add(pin);
+          appConfig.inactivePins = [...set];
+          saveConfig();
+          renderDynamicFilters();
           applyFilters();
         });
       });
@@ -576,6 +599,8 @@
     function applyFilters() {
       const month = document.getElementById("f-month").value;
       const store = document.getElementById("f-store").value;
+      const onlyActive = document.getElementById("f-only-active").checked;
+      const inactive = new Set(appConfig.inactivePins || ["6771"]);
       filteredRecords = allRecords.map(r => {
         const key = `${r.pin}|${r.fecha}|${r.tienda}`;
         const ov = manualOverrides[key] || {};
@@ -586,7 +611,7 @@
           estado: ov.status || (isOnVacation(r.nombre, r.fecha) ? "Vacaciones" : computeStatus(r.hora, r.tienda, r.fecha)),
           comentario: ov.comment || ""
         };
-      }).filter(r => (!month || r.fecha.startsWith(month)) && (!store || r.tienda === store) && selectedWorkers.has(r.nombre) && selectedStatuses.has(r.estado));
+      }).filter(r => (!month || r.fecha.startsWith(month)) && (!store || r.tienda === store) && (!onlyActive || !inactive.has(r.pin)) && selectedWorkers.has(r.nombre) && selectedStatuses.has(r.estado));
 
       renderKPIs(); renderCharts(); renderMonthlyMatrix(); renderStoreSummary(); renderSummary(); renderTable();
     }
@@ -760,7 +785,7 @@
       appConfig.vacations.push({ worker: w, start: s, end: e });
       saveConfig(); renderVacationsPanel(); applyFilters();
     });
-    ["f-month", "f-store"].forEach(id => document.getElementById(id).addEventListener("input", applyFilters));
+    ["f-month", "f-store", "f-only-active"].forEach(id => document.getElementById(id).addEventListener("input", applyFilters));
     document.getElementById("btn-workers-dd").addEventListener("click", () => document.getElementById("workers-dd-menu").classList.toggle("hidden"));
     document.getElementById("btn-workers-all").addEventListener("click", () => {
       document.querySelectorAll("#workers-checkboxes input").forEach(cb => { cb.checked = true; selectedWorkers.add(cb.value); });
