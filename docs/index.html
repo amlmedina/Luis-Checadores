@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GALAXY BIKES · Bitácora Operativa de Asistencias</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='16' cy='42' r='11' fill='none' stroke='%231F4E3D' stroke-width='4'/%3E%3Ccircle cx='48' cy='42' r='11' fill='none' stroke='%231F4E3D' stroke-width='4'/%3E%3Cpath d='M16 42 L28 22 L42 22 L48 42 M28 22 L34 42 L16 42 M40 16 L45 16' fill='none' stroke='%23141414' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -195,6 +196,20 @@
       </div>
 
       <div id="tab-vacaciones" class="cfg-tab-content hidden">
+        <div class="table-wrap" style="margin-bottom:14px;border:1px solid var(--line);">
+          <table>
+            <thead>
+              <tr>
+                <th>Colaborador</th>
+                <th>Inicio de periodo</th>
+                <th class="num">Corresponden</th>
+                <th class="num">Tomados</th>
+                <th class="num">Disponibles</th>
+              </tr>
+            </thead>
+            <tbody id="vac-balances-body"></tbody>
+          </table>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
           <select id="vac-worker"></select>
           <input type="date" id="vac-start" />
@@ -548,9 +563,47 @@
       });
     }
 
+    function countVacationDays(worker, periodStart) {
+      const vacs = appConfig.vacations || [];
+      let total = 0;
+      vacs.forEach(v => {
+        if (v.worker !== worker) return;
+        const s = new Date((periodStart && v.start < periodStart ? periodStart : v.start) + "T12:00:00");
+        const e = new Date(v.end + "T12:00:00");
+        if (e >= s) total += Math.floor((e - s) / 86400000) + 1;
+      });
+      return total;
+    }
+
     function renderVacationsPanel() {
       const workers = [...new Set(allRecords.map(r => r.nombre))].sort();
       document.getElementById("vac-worker").innerHTML = workers.map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`).join("");
+
+      if (!appConfig.vacationBalances) appConfig.vacationBalances = {};
+      const balBody = document.getElementById("vac-balances-body");
+      balBody.innerHTML = workers.map(w => {
+        const b = appConfig.vacationBalances[w] || { startDate: `${new Date().getFullYear()}-01-01`, entitled: 12 };
+        const taken = countVacationDays(w, b.startDate);
+        const avail = Number(b.entitled || 0) - taken;
+        return `<tr>
+          <td style="font-weight:600;">${w}</td>
+          <td><input type="date" data-vac-bal-worker="${w.replace(/"/g, '&quot;')}" data-vac-field="startDate" value="${b.startDate || ''}" style="width:auto;font-size:11.5px;" /></td>
+          <td class="num"><input type="number" min="0" max="60" data-vac-bal-worker="${w.replace(/"/g, '&quot;')}" data-vac-field="entitled" value="${b.entitled ?? 12}" style="width:65px;text-align:center;font-size:11.5px;" /></td>
+          <td class="num">${taken}</td>
+          <td class="num ${avail < 0 ? 'sig-late' : 'sig-ok'}">${avail}</td>
+        </tr>`;
+      }).join("");
+
+      balBody.querySelectorAll("input[data-vac-bal-worker]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const w = inp.dataset.vacBalWorker, f = inp.dataset.vacField;
+          if (!appConfig.vacationBalances[w]) appConfig.vacationBalances[w] = { startDate: `${new Date().getFullYear()}-01-01`, entitled: 12 };
+          appConfig.vacationBalances[w][f] = f === "entitled" ? Number(inp.value || 0) : inp.value;
+          saveConfig();
+          renderVacationsPanel();
+        });
+      });
+
       const vacs = appConfig.vacations || [];
       document.getElementById("vac-list").innerHTML = vacs.length === 0
         ? '<span style="font-size:12px;color:var(--muted);">Sin periodos de vacaciones registrados.</span>'
