@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='16' cy='42' r='11' fill='none' stroke='%231F4E3D' stroke-width='4'/%3E%3Ccircle cx='48' cy='42' r='11' fill='none' stroke='%231F4E3D' stroke-width='4'/%3E%3Cpath d='M16 42 L28 22 L42 22 L48 42 M28 22 L34 42 L16 42 M40 16 L45 16' fill='none' stroke='%23141414' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
   <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
   <style>
     :root {
@@ -20,7 +23,11 @@
       --amber: #9A5B13;
       --red: #A62626;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       background: var(--bg);
@@ -30,129 +37,404 @@
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
+
     .mono {
       font-family: 'IBM Plex Mono', monospace;
       font-variant-numeric: tabular-nums;
     }
-    .wrap { max-width: 1440px; margin: 0 auto; padding: 16px 20px 40px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-      gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--ink);
+
+    .wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
     }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ink);
+    }
+
     .brand-kicker {
       font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
-    h1 { margin: 2px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-    .meta-line { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
-    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    h1 {
+      margin: 2px 0 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .meta-line {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     .btn {
       font-family: 'IBM Plex Sans', sans-serif;
-      font-size: 12px; font-weight: 600;
-      padding: 6px 12px; border: 1px solid var(--ink);
-      background: var(--bg); color: var(--ink);
-      cursor: pointer; border-radius: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--ink);
+      background: var(--bg);
+      color: var(--ink);
+      cursor: pointer;
+      border-radius: 2px;
     }
-    .btn:hover { background: var(--surface); }
-    .btn-primary { background: var(--accent); color: #F5F3EE; border-color: var(--accent); }
-    .btn-primary:hover { opacity: 0.92; }
+
+    .btn:hover {
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #F5F3EE;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
 
     .strip {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      border: 1px solid var(--line); border-top: none; background: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-top: none;
+      background: var(--surface);
     }
+
     .strip-cell {
-      padding: 10px 14px; border-right: 1px solid var(--line);
-      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 10px 14px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
     }
-    .strip-cell:last-child { border-right: none; }
-    .strip-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-    .strip-val { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .strip-cell:last-child {
+      border-right: none;
+    }
+
+    .strip-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .strip-val {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
 
     .controls {
-      margin-top: 14px; border: 1px solid var(--line); background: var(--surface); padding: 12px 14px;
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 12px 14px;
     }
-    .controls-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
     .field label {
-      display: block; font-family: 'IBM Plex Mono', monospace;
-      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px;
+      display: block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
     }
-    select, input[type="text"], input[type="time"], input[type="number"], input[type="date"] {
-      width: 100%; padding: 5px 8px; border: 1px solid var(--line);
-      background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; border-radius: 2px;
+
+    select,
+    input[type="text"],
+    input[type="time"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12.5px;
+      border-radius: 2px;
     }
-    .status-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
     .chk-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 8px; border: 1px solid var(--line); background: var(--bg);
-      font-size: 11.5px; cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-size: 11.5px;
+      cursor: pointer;
     }
 
-    .section { margin-top: 14px; border: 1px solid var(--line); background: var(--bg); }
+    .section {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+
     .sec-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line);
-      cursor: pointer; user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      user-select: none;
     }
-    .sec-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
-    .sec-toggle { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); }
-    .hidden { display: none !important; }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sec-toggle {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
     th {
-      background: var(--surface); color: var(--muted);
-      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: 0.04em;
-      padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap;
+      background: var(--surface);
+      color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
     }
-    td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    tr:hover td { background: rgba(236, 232, 223, 0.55); }
-    .num { text-align: center; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
-    .sticky-col { position: sticky; left: 0; background: var(--bg); z-index: 2; border-right: 1px solid var(--line); }
-    thead .sticky-col { background: var(--surface); z-index: 3; }
 
-    .sig-ok { color: var(--accent); font-weight: 600; }
-    .sig-tol { color: var(--amber); font-weight: 600; }
-    .sig-late { color: var(--red); font-weight: 600; }
-    .sig-spec { color: var(--muted); font-weight: 600; }
+    td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: rgba(236, 232, 223, 0.55);
+    }
+
+    .num {
+      text-align: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      background: var(--bg);
+      z-index: 2;
+      border-right: 1px solid var(--line);
+    }
+
+    thead .sticky-col {
+      background: var(--surface);
+      z-index: 3;
+    }
+
+    .sig-ok {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .sig-tol {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .sig-late {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .sig-spec {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
     .cell-tag {
-      display: inline-block; padding: 1px 5px; border: 1px solid currentColor;
-      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-variant-numeric: tabular-nums;
-      display: inline-block; padding: 2px 6px; border: 1px solid transparent;
-      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid currentColor;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid transparent;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
-    .cell-tag.sig-ok { background: #16A34A; color: #FFFFFF; border-color: #15803D; }
-    .cell-tag.sig-tol { background: #F59E0B; color: #141414; border-color: #D97706; }
-    .cell-tag.sig-late { background: #DC2626; color: #FFFFFF; border-color: #B91C1C; }
-    .cell-tag.sig-spec { background: #2563EB; color: #FFFFFF; border-color: #1D4ED8; }
+
+    .cell-tag.sig-ok {
+      background: #16A34A;
+      color: #FFFFFF;
+      border-color: #15803D;
+    }
+
+    .cell-tag.sig-tol {
+      background: #F59E0B;
+      color: #141414;
+      border-color: #D97706;
+    }
+
+    .cell-tag.sig-late {
+      background: #DC2626;
+      color: #FFFFFF;
+      border-color: #B91C1C;
+    }
+
+    .cell-tag.sig-spec {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #1D4ED8;
+    }
+
     .store-divider td {
-      background: var(--surface); font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em;
+      background: var(--surface);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
-    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
-    .chart-box { background: var(--bg); padding: 12px; }
-    .chart-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--line);
+    }
 
-    .dd-wrap { position: relative; }
+    .chart-box {
+      background: var(--bg);
+      padding: 12px;
+    }
+
+    .chart-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .dd-wrap {
+      position: relative;
+    }
+
     .dd-menu {
-      position: absolute; z-index: 30; top: 100%; left: 0; right: 0; margin-top: 2px;
-      background: var(--bg); border: 1px solid var(--ink); padding: 8px; max-height: 240px; overflow-y: auto;
+      position: absolute;
+      z-index: 30;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 2px;
+      background: var(--bg);
+      border: 1px solid var(--ink);
+      padding: 8px;
+      max-height: 240px;
+      overflow-y: auto;
     }
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
     .tab-btn {
-      font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 5px 10px;
-      border: 1px solid var(--line); background: var(--bg); cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
     }
-    .tab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
 
     @media (max-width: 900px) {
-      .strip { grid-template-columns: repeat(2, 1fr); }
-      .controls-grid, .charts-grid { grid-template-columns: 1fr; }
+      .strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .controls-grid,
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
+
 <body>
   <div class="wrap">
     <header class="topbar">
@@ -168,10 +450,14 @@
     </header>
 
     <section class="strip">
-      <div class="strip-cell"><span class="strip-label">Registros</span><span class="strip-val" id="kpi-total">0</span></div>
-      <div class="strip-cell"><span class="strip-label">En tiempo</span><span class="strip-val sig-ok" id="kpi-ontime">0</span></div>
-      <div class="strip-cell"><span class="strip-label">Tolerancia</span><span class="strip-val sig-tol" id="kpi-tol">0</span></div>
-      <div class="strip-cell"><span class="strip-label">Retardos</span><span class="strip-val sig-late" id="kpi-late">0</span></div>
+      <div class="strip-cell"><span class="strip-label">Registros</span><span class="strip-val" id="kpi-total">0</span>
+      </div>
+      <div class="strip-cell"><span class="strip-label">En tiempo</span><span class="strip-val sig-ok"
+          id="kpi-ontime">0</span></div>
+      <div class="strip-cell"><span class="strip-label">Tolerancia</span><span class="strip-val sig-tol"
+          id="kpi-tol">0</span></div>
+      <div class="strip-cell"><span class="strip-label">Retardos</span><span class="strip-val sig-late"
+          id="kpi-late">0</span></div>
     </section>
 
     <!-- Panel de Configuración Centralizada -->
@@ -180,7 +466,8 @@
         <button type="button" data-cfg-tab="tab-horarios" class="tab-btn active">Horarios y Tolerancia</button>
         <button type="button" data-cfg-tab="tab-empleados" class="tab-btn">Catálogo de Empleados</button>
         <button type="button" data-cfg-tab="tab-vacaciones" class="tab-btn">Vacaciones</button>
-        <span id="config-saved-msg" class="mono sig-ok hidden" style="margin-left:auto;font-size:11px;">[Guardado en Sheets]</span>
+        <span id="config-saved-msg" class="mono sig-ok hidden" style="margin-left:auto;font-size:11px;">[Guardado en
+          Sheets]</span>
       </div>
 
       <div id="tab-horarios" class="cfg-tab-content">
@@ -192,7 +479,8 @@
       </div>
 
       <div id="tab-empleados" class="cfg-tab-content hidden">
-        <div id="emp-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;"></div>
+        <div id="emp-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">
+        </div>
       </div>
 
       <div id="tab-vacaciones" class="cfg-tab-content hidden">
@@ -225,21 +513,29 @@
       <div class="controls-grid">
         <div class="field">
           <label>Mes a consultar</label>
-          <select id="f-month"><option value="">Todos los meses</option></select>
+          <select id="f-month">
+            <option value="">Todos los meses</option>
+          </select>
         </div>
         <div class="field">
           <label>Sucursal</label>
-          <select id="f-store"><option value="">Todas las sucursales</option></select>
+          <select id="f-store">
+            <option value="">Todas las sucursales</option>
+          </select>
         </div>
         <div class="field dd-wrap">
           <label>Colaboradores (selección múltiple)</label>
-          <button id="btn-workers-dd" type="button" class="btn" style="width:100%;text-align:left;display:flex;justify-content:space-between;">
+          <button id="btn-workers-dd" type="button" class="btn"
+            style="width:100%;text-align:left;display:flex;justify-content:space-between;">
             <span id="workers-dd-label">Todos los colaboradores</span><span>▾</span>
           </button>
           <div id="workers-dd-menu" class="dd-menu hidden">
-            <div style="display:flex;justify-content:space-between;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line);font-size:11px;">
-              <button type="button" id="btn-workers-all" style="background:none;border:none;color:var(--accent);cursor:pointer;font-weight:600;">Todos</button>
-              <button type="button" id="btn-workers-none" style="background:none;border:none;color:var(--muted);cursor:pointer;">Ninguno</button>
+            <div
+              style="display:flex;justify-content:space-between;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line);font-size:11px;">
+              <button type="button" id="btn-workers-all"
+                style="background:none;border:none;color:var(--accent);cursor:pointer;font-weight:600;">Todos</button>
+              <button type="button" id="btn-workers-none"
+                style="background:none;border:none;color:var(--muted);cursor:pointer;">Ninguno</button>
             </div>
             <div id="workers-checkboxes"></div>
           </div>
@@ -293,9 +589,14 @@
         <table>
           <thead>
             <tr>
-              <th>Sucursal</th><th class="num">Asistidos</th><th class="num">En Tiempo</th>
-              <th class="num">Tolerancias</th><th class="num">Retardos</th><th class="num">Faltas</th>
-              <th class="num">% Puntual.</th><th class="num">Semáforo</th>
+              <th>Sucursal</th>
+              <th class="num">Asistidos</th>
+              <th class="num">En Tiempo</th>
+              <th class="num">Tolerancias</th>
+              <th class="num">Retardos</th>
+              <th class="num">Faltas</th>
+              <th class="num">% Puntual.</th>
+              <th class="num">Semáforo</th>
             </tr>
           </thead>
           <tbody id="store-summary-body"></tbody>
@@ -313,10 +614,16 @@
         <table>
           <thead>
             <tr>
-              <th>Colaborador</th><th class="num">Asistidos</th><th class="num">En Tiempo</th>
-              <th class="num">Tolerancias</th><th class="num">Retardos</th><th class="num">Faltas</th>
-              <th class="num">Vac/Inc/Perm</th><th class="num">% Puntual.</th>
-              <th class="num">Semáforo</th><th>Acción Disciplinaria</th>
+              <th>Colaborador</th>
+              <th class="num">Asistidos</th>
+              <th class="num">En Tiempo</th>
+              <th class="num">Tolerancias</th>
+              <th class="num">Retardos</th>
+              <th class="num">Faltas</th>
+              <th class="num">Vac/Inc/Perm</th>
+              <th class="num">% Puntual.</th>
+              <th class="num">Semáforo</th>
+              <th>Acción Disciplinaria</th>
             </tr>
           </thead>
           <tbody id="summary-body"></tbody>
@@ -353,7 +660,8 @@
       </div>
     </section>
 
-    <footer style="margin-top:14px;text-align:right;font-size:11px;color:var(--muted);" class="mono" id="db-info">Sincronizando con Google Sheets...</footer>
+    <footer style="margin-top:14px;text-align:right;font-size:11px;color:var(--muted);" class="mono" id="db-info">
+      Sincronizando con Google Sheets...</footer>
   </div>
 
   <script>
@@ -440,7 +748,8 @@
     }
 
     function statusClass(st) {
-      if (st === "En tiempo" || st === "Justificado") return "sig-ok";
+      if (st === "En tiempo") return "sig-ok";
+      if (st === "Justificado") return "sig-just";
       if (st === "Tolerancia") return "sig-tol";
       if (["Vacaciones", "Incapacidad", "Permiso"].includes(st)) return "sig-spec";
       return "sig-late";
@@ -500,17 +809,17 @@
             <div style="font-weight:700;font-size:12px;margin-bottom:6px;">${s}</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;">
               ${DAYS_LABELS.map(d => {
-                const raw = storeCfg[d.idx];
-                const vIn = (raw && typeof raw === "object") ? (raw.in || "09:00") : (typeof raw === "string" ? raw : "09:00");
-                const vOut = (raw && typeof raw === "object") ? (raw.out || "18:00") : "18:00";
-                const vLunch = (raw && typeof raw === "object") ? (raw.lunch ?? 60) : 60;
-                return `<div style="background:var(--bg);border:1px solid var(--line);padding:5px;">
+          const raw = storeCfg[d.idx];
+          const vIn = (raw && typeof raw === "object") ? (raw.in || "09:00") : (typeof raw === "string" ? raw : "09:00");
+          const vOut = (raw && typeof raw === "object") ? (raw.out || "18:00") : "18:00";
+          const vLunch = (raw && typeof raw === "object") ? (raw.lunch ?? 60) : 60;
+          return `<div style="background:var(--bg);border:1px solid var(--line);padding:5px;">
                   <div class="mono" style="font-size:10.5px;font-weight:600;margin-bottom:3px;">${d.label}</div>
                   <input type="time" data-store-hour="${s}" data-day-idx="${d.idx}" data-field="in" value="${vIn}" style="margin-bottom:2px;font-size:11px;" />
                   <input type="time" data-store-hour="${s}" data-day-idx="${d.idx}" data-field="out" value="${vOut}" style="margin-bottom:2px;font-size:11px;" />
                   <input type="number" min="0" max="180" data-store-hour="${s}" data-day-idx="${d.idx}" data-field="lunch" value="${vLunch}" style="font-size:11px;" />
                 </div>`;
-              }).join("")}
+        }).join("")}
             </div>
           </div>`;
       }).join("");
@@ -721,7 +1030,7 @@
 
       const thead = `<thead><tr><th class="sticky-col">Colaborador</th>${days.map(d => {
         const dn = DAY_SHORT[new Date(d + "T12:00:00").getDay()];
-        return `<th class="num"><div>${d.slice(8)}/${d.slice(5,7)}</div><div style="font-weight:400;font-size:9.5px;">${dn}</div></th>`;
+        return `<th class="num"><div>${d.slice(8)}/${d.slice(5, 7)}</div><div style="font-weight:400;font-size:9.5px;">${dn}</div></th>`;
       }).join("")}</tr></thead>`;
 
       const rows = stores.map((st, idx) => {
@@ -825,7 +1134,7 @@
       const header = ["PIN", "Colaborador", "Fecha", "Entrada", "Dif(min)", "Comida Salida", "Comida Regreso", "Salida", "Horas", "Sucursal", "Estatus", "Observaciones"];
       const rows = filteredRecords.map(r => [r.pin, `"${r.nombre}"`, formatDateDisplay(r.fecha), r.hora, r.dif_min, r.salida_comer || "", r.regreso_comer || "", r.salida || "", r.horas_trabajadas || "", `"${r.tienda}"`, r.estado, `"${(r.comentario || "").replace(/"/g, '""')}"`]);
       const blob = new Blob(["\uFEFF" + [header.join(","), ...rows.map(r => r.join(","))].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `bitacora_asistencia_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `bitacora_asistencia_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     }
 
     document.getElementById("btn-config-toggle").addEventListener("click", () => document.getElementById("config-panel").classList.toggle("hidden"));
@@ -875,4 +1184,5 @@
     loadData();
   </script>
 </body>
+
 </html>
