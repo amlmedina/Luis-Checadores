@@ -782,6 +782,7 @@
 
       const meta = data.metadata || {};
       document.getElementById("db-info").textContent = `Último marcaje sincronizado: ${meta.latest_punch || "-"}`;
+      renderHeartbeats(data.heartbeats || {});
 
       const monthSelect = document.getElementById("f-month");
       const curM = monthSelect.value;
@@ -800,6 +801,23 @@
       renderVacationsPanel();
       renderDynamicFilters();
       applyFilters();
+    }
+
+    function renderHeartbeats(hb) {
+      const strip = document.getElementById("heartbeat-strip");
+      const entries = Object.keys(hb).sort();
+      if (entries.length === 0) {
+        strip.innerHTML = '<span class="mono" style="color:var(--muted);">Estado de relojes: esperando primer reporte...</span>';
+        return;
+      }
+      const now = Date.now();
+      strip.innerHTML = '<span class="mono" style="font-weight:600;color:var(--muted);text-transform:uppercase;">Estado de Relojes:</span>' + entries.map(st => {
+        const ts = hb[st];
+        const diffMin = (now - new Date(ts.replace(" ", "T")).getTime()) / 60000;
+        const ok = !isNaN(diffMin) && diffMin <= 90;
+        const dot = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${ok ? '#16A34A' : '#DC2626'};margin-right:5px;"></span>`;
+        return `<span style="display:inline-flex;align-items:center;gap:2px;">${dot}<strong>${st}</strong> <span class="mono" style="color:var(--muted);">(${ts})</span></span>`;
+      }).join("");
     }
 
     function renderConfigStores(stores) {

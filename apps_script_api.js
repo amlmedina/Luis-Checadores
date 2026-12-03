@@ -138,6 +138,20 @@ function doGet() {
     }
   }
 
+  var heartbeats = {};
+  var hbSheet = ss.getSheetByName("Estado_Relojes");
+  if (hbSheet && hbSheet.getLastRow() > 1) {
+    var hbRows = hbSheet.getDataRange().getValues();
+    for (var h = 1; h < hbRows.length; h++) {
+      var stName = String(hbRows[h][0] || "").trim();
+      var ts = hbRows[h][1];
+      if (stName && ts) {
+        var dtHb = new Date(ts);
+        heartbeats[stName] = isNaN(dtHb.getTime()) ? String(ts) : Utilities.formatDate(dtHb, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd HH:mm:ss");
+      }
+    }
+  }
+
   var payload = {
     metadata: {
       db_mtime: "Google Sheets en vivo",
@@ -147,6 +161,7 @@ function doGet() {
     config: config,
     overrides: overrides,
     employees: pinToName,
+    heartbeats: heartbeats,
     records: records
   };
 
