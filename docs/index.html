@@ -655,6 +655,30 @@
       </div>
     </section>
 
+    <!-- Reporte de Horas Trabajadas y Comida -->
+    <section class="section">
+      <div class="sec-head">
+        <h2>Reporte de Horas Trabajadas y Tiempo de Comida</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Colaborador</th>
+              <th>Sucursal</th>
+              <th class="num">Días completos</th>
+              <th class="num">Horas trabajadas</th>
+              <th class="num">Promedio / día</th>
+              <th class="num">Días c/ comida</th>
+              <th class="num">Total comida</th>
+              <th class="num">Promedio comida</th>
+            </tr>
+          </thead>
+          <tbody id="hours-report-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Tabla Detallada -->
     <section class="section">
       <div id="btn-table-toggle" class="sec-head">
@@ -1115,7 +1139,7 @@
         };
       }).filter(r => (!month || r.fecha.startsWith(month)) && (!store || r.tienda === store) && (!onlyActive || !inactive.has(r.pin)) && selectedWorkers.has(r.nombre) && selectedStatuses.has(r.estado));
 
-      renderKPIs(); renderCharts(); renderMonthlyMatrix(); renderStoreSummary(); renderSummary(); renderTable();
+      renderKPIs(); renderCharts(); renderMonthlyMatrix(); renderStoreSummary(); renderSummary(); renderWorkHoursReport(); renderTable();
     }
 
     function renderKPIs() {
@@ -1243,6 +1267,66 @@
         else if (s.late >= 6) acc = '<span class="sig-late">Amonestación escrita</span>';
         else if (s.late >= 3) acc = '<span class="sig-tol">Llamada verbal</span>';
         return `<tr><td style="font-weight:600;">${w}</td><td class="num">${s.asistidos}</td><td class="num sig-ok">${s.ontime}</td><td class="num sig-tol">${s.tol}</td><td class="num sig-late">${s.late}</td><td class="num">${s.falta}</td><td class="num sig-spec">${s.special}</td><td class="num">${pct}%</td><td class="num">${sem}</td><td>${acc}</td></tr>`;
+      }).join("");
+    }
+
+    function formatDurationMin(totalMin) {
+      const h = Math.floor(totalMin / 60), m = Math.round(totalMin % 60);
+      return `${h}h ${String(m).padStart(2, "0")}m`;
+    }
+
+    function renderWorkHoursReport() {
+      const byDay = {};
+      filteredRecords.forEach(r => {
+        if (!r.hora || r.hora === "-" || ["Falta", "Vacaciones", "Incapacidad", "Permiso"].includes(r.estado)) return;
+        const key = `${r.nombre}|||${r.fecha}`;
+        if (!byDay[key]) byDay[key] = { nombre: r.nombre, tienda: r.tienda, times: [] };
+        const [hh, mm] = r.hora.split(":").map(Number);
+        if (!isNaN(hh) && !isNaN(mm)) byDay[key].times.push(hh * 60 + mm);
+      });
+
+      const byWorker = {};
+      Object.values(byDay).forEach(d => {
+        const sorted = [...d.times].sort((a, b) => a - b);
+        // Filtrar duplicados menores a 5 min
+        const punches = [];
+        sorted.forEach(t => {
+          if (punches.length === 0 || t - punches[punches.length - 1] >= 5) punches.push(t);
+        });
+        if (!byWorker[d.nombre]) {
+          byWorker[d.nombre] = { tienda: d.tienda, fullDays: 0, workMin: 0, lunchDays: 0, lunchMin: 0 };
+        }
+        if (punches.length >= 2) {
+          const span = punches[punches.length - 1] - punches[0];
+          let lunch = 0;
+          if (punches.length >= 4) {
+            lunch = punches[2] - punches[1];
+            if (lunch > 0) {
+              byWorker[d.nombre].lunchDays++;
+              byWorker[d.nombre].lunchMin += lunch;
+            }
+          }
+          byWorker[d.nombre].fullDays++;
+          byWorker[d.nombre].workMin += Math.max(0, span - lunch);
+        }
+      });
+
+      const body = document.getElementById("hours-report-body");
+      if (!body) return;
+      body.innerHTML = Object.keys(byWorker).sort().map(w => {
+        const s = byWorker[w];
+        const avgWork = s.fullDays > 0 ? formatDurationMin(s.workMin / s.fullDays) : "—";
+        const avgLunch = s.lunchDays > 0 ? `${Math.round(s.lunchMin / s.lunchDays)} min` : "—";
+        return `<tr>
+          <td style="font-weight:600;">${w}</td>
+          <td>${s.tienda}</td>
+          <td class="num">${s.fullDays}</td>
+          <td class="num mono">${s.fullDays > 0 ? formatDurationMin(s.workMin) : "—"}</td>
+          <td class="num mono">${avgWork}</td>
+          <td class="num">${s.lunchDays}</td>
+          <td class="num mono">${s.lunchDays > 0 ? formatDurationMin(s.lunchMin) : "—"}</td>
+          <td class="num mono">${avgLunch}</td>
+        </tr>`;
       }).join("");
     }
 
