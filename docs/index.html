@@ -1438,8 +1438,10 @@
         const totalDay = stores.reduce((acc, st) => acc + byDate[d][st].length, 0);
         const dayHdr = `<tr data-day-toggle="${d}" style="background:#E6E3DA;font-weight:700;font-size:11.5px;cursor:pointer;"><td colspan="12" style="padding:7px 10px;"><span class="mono" style="margin-right:6px;">[+]</span>${formatDateDisplay(d)} · ${dn} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${totalDay} registros)</span></td></tr>`;
         const storeBlocks = stores.map(st => {
-          const stHdr = `<tr data-day-row="${d}" class="hidden" style="background:#F3F1EC;font-weight:600;font-size:11px;color:var(--accent);"><td colspan="12" style="padding:5px 10px;">SUCURSAL · ${st}</td></tr>`;
-          const rows = byDate[d][st].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(r => `<tr data-day-row="${d}" class="hidden">
+          const stKey = `${d}|||${st}`;
+          const stRows = byDate[d][st];
+          const stHdr = `<tr data-day-header="${d}" data-store-toggle="${stKey}" class="hidden" style="background:#F3F1EC;font-weight:600;font-size:11px;color:var(--accent);cursor:pointer;"><td colspan="12" style="padding:5px 10px 5px 22px;"><span class="mono" style="margin-right:6px;">[+]</span>SUCURSAL · ${st} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${stRows.length})</span></td></tr>`;
+          const rows = stRows.sort((a, b) => a.nombre.localeCompare(b.nombre)).map(r => `<tr data-day-row="${d}" data-store-row="${stKey}" class="hidden">
             <td class="mono">${r.pin}</td><td style="font-weight:600;">${r.nombre}</td><td class="mono">${formatDateDisplay(r.fecha)}</td>
             <td class="mono">${r.hora}</td><td class="num ${r.dif_min > 0 ? 'sig-late' : 'sig-ok'}">${r.dif_min > 0 ? '+' + r.dif_min : r.dif_min}</td>
             <td class="mono">${r.salida_comer || "-"}</td><td class="mono">${r.regreso_comer || "-"}</td><td class="mono">${r.salida || "-"}</td>
@@ -1454,7 +1456,21 @@
       document.querySelectorAll("tr[data-day-toggle]").forEach(tr => {
         tr.addEventListener("click", () => {
           const d = tr.dataset.dayToggle;
-          const rows = document.querySelectorAll(`tr[data-day-row="${d}"]`);
+          const hdrs = document.querySelectorAll(`tr[data-day-header="${d}"]`);
+          const isHidden = hdrs[0] && hdrs[0].classList.contains("hidden");
+          hdrs.forEach(h => h.classList.toggle("hidden", !isHidden));
+          if (!isHidden) {
+            document.querySelectorAll(`tr[data-day-row="${d}"]`).forEach(r => r.classList.add("hidden"));
+            hdrs.forEach(h => { const ic = h.querySelector("span.mono"); if (ic) ic.textContent = "[+]"; });
+          }
+          const icon = tr.querySelector("span.mono");
+          if (icon) icon.textContent = isHidden ? "[−]" : "[+]";
+        });
+      });
+      document.querySelectorAll("tr[data-store-toggle]").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const sk = tr.dataset.storeToggle;
+          const rows = document.querySelectorAll(`tr[data-store-row="${sk}"]`);
           const isHidden = rows[0] && rows[0].classList.contains("hidden");
           rows.forEach(r => r.classList.toggle("hidden", !isHidden));
           const icon = tr.querySelector("span.mono");
