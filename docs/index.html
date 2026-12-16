@@ -1151,8 +1151,17 @@
 
     function renderCharts() {
       const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-      const byDate = {};
+      // Deduplicar a la primera checada por colaborador y día (igual que la Matriz Mensual)
+      const firstByDay = {};
       filteredRecords.forEach(r => {
+        if (["Vacaciones", "Incapacidad", "Permiso"].includes(r.estado)) return;
+        const k = `${r.nombre}|||${r.fecha}`;
+        if (!firstByDay[k] || (r.hora && r.hora < firstByDay[k].hora)) firstByDay[k] = r;
+      });
+      const dailyRecords = Object.values(firstByDay);
+
+      const byDate = {};
+      dailyRecords.forEach(r => {
         if (!byDate[r.fecha]) byDate[r.fecha] = { "En tiempo": 0, "Tolerancia": 0, "Retardo": 0 };
         if (r.estado === "En tiempo" || r.estado === "Justificado") byDate[r.fecha]["En tiempo"]++;
         else if (r.estado === "Tolerancia") byDate[r.fecha]["Tolerancia"]++;
@@ -1169,7 +1178,7 @@
       ], { barmode: "stack", margin: { l: 30, r: 10, t: 10, b: 40 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { family: "IBM Plex Mono", size: 10 }, legend: { orientation: "h", y: 1.15 } }, { responsive: true });
 
       const byW = {};
-      filteredRecords.forEach(r => {
+      dailyRecords.forEach(r => {
         if (!byW[r.nombre]) byW[r.nombre] = { "En tiempo": 0, "Tolerancia": 0, "Retardo": 0 };
         if (r.estado === "En tiempo" || r.estado === "Justificado") byW[r.nombre]["En tiempo"]++;
         else if (r.estado === "Tolerancia") byW[r.nombre]["Tolerancia"]++;
