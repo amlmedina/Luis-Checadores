@@ -865,7 +865,7 @@
         if (!byPinDay[k]) {
           byPinDay[k] = { ...r, _punches: [] };
         }
-        [r.hora, r.comida_sal, r.comida_reg, r.salida].forEach(t => {
+        [r.hora, r.salida_comer, r.regreso_comer, r.salida].forEach(t => {
           if (t && t !== "-" && !byPinDay[k]._punches.includes(t)) byPinDay[k]._punches.push(t);
         });
       });
@@ -873,9 +873,15 @@
         const p = r._punches.sort();
         delete r._punches;
         if (p.length >= 1) r.hora = p[0];
-        if (p.length === 2) { r.comida_sal = "-"; r.comida_reg = "-"; r.salida = p[1]; }
-        else if (p.length === 3) { r.comida_sal = p[1]; r.comida_reg = "-"; r.salida = p[2]; }
-        else if (p.length >= 4) { r.comida_sal = p[1]; r.comida_reg = p[2]; r.salida = p[p.length - 1]; }
+        if (p.length === 2) { r.salida_comer = "-"; r.regreso_comer = "-"; r.salida = p[1]; }
+        else if (p.length === 3) { r.salida_comer = p[1]; r.regreso_comer = "-"; r.salida = p[2]; }
+        else if (p.length >= 4) { r.salida_comer = p[1]; r.regreso_comer = p[2]; r.salida = p[p.length - 1]; }
+        if (p.length >= 2) {
+          const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+          let span = toMin(p[p.length - 1]) - toMin(p[0]);
+          if (p.length >= 4) span -= Math.max(0, toMin(p[2]) - toMin(p[1]));
+          r.horas_trabajadas = `${Math.floor(span / 60)}h ${String(span % 60).padStart(2, "0")}m`;
+        }
         return r;
       });
 
