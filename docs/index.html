@@ -1320,8 +1320,11 @@
         if (!r.hora || r.hora === "-" || ["Falta", "Vacaciones", "Incapacidad", "Permiso"].includes(r.estado)) return;
         const key = `${r.nombre}|||${r.fecha}`;
         if (!byDay[key]) byDay[key] = { nombre: r.nombre, tienda: r.tienda, times: [] };
-        const [hh, mm] = r.hora.split(":").map(Number);
-        if (!isNaN(hh) && !isNaN(mm)) byDay[key].times.push(hh * 60 + mm);
+        [r.hora, r.salida_comer, r.regreso_comer, r.salida].forEach(t => {
+          if (!t || t === "-") return;
+          const [hh, mm] = t.split(":").map(Number);
+          if (!isNaN(hh) && !isNaN(mm)) byDay[key].times.push(hh * 60 + mm);
+        });
       });
 
       const byWorker = {};
