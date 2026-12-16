@@ -509,6 +509,16 @@
           <button id="btn-vac-add" type="button" class="btn btn-primary">Registrar Vacaciones</button>
         </div>
         <div id="vac-list" style="display:grid;gap:6px;margin-bottom:18px;"></div>
+        <div style="border-top:1px solid var(--line);padding-top:14px;margin-bottom:18px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Permisos / Justificaciones Anticipadas</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px;align-items:center;">
+            <select id="perm-worker"></select>
+            <input type="date" id="perm-date" />
+            <input type="text" id="perm-reason" placeholder="Motivo (ej. Llegada tarde autorizada)" />
+            <button id="btn-perm-add" type="button" class="btn btn-primary">Registrar Permiso</button>
+          </div>
+          <div id="perm-list" style="display:grid;gap:6px;"></div>
+        </div>
         <div style="border-top:1px solid var(--line);padding-top:14px;">
           <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Días Festivos (no cuentan como vacaciones)</div>
           <div style="display:grid;grid-template-columns:160px 1fr auto;gap:8px;margin-bottom:10px;">
@@ -1084,6 +1094,45 @@
         });
       });
 
+      if (!Array.isArray(appConfig.preJustifications)) appConfig.preJustifications = [];
+      const permWorker = document.getElementById("perm-worker");
+      if (permWorker) {
+        permWorker.innerHTML = workers.map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`).join("");
+      }
+      const permList = document.getElementById("perm-list");
+      if (permList) {
+        const perms = [...appConfig.preJustifications].sort((a, b) => b.date.localeCompare(a.date));
+        permList.innerHTML = perms.length === 0
+          ? '<span style="font-size:12px;color:var(--muted);">Sin permisos anticipados registrados.</span>'
+          : perms.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);padding:5px 8px;background:var(--surface);font-size:12px;">
+              <span><strong>${p.worker}</strong> · <span class="mono">${formatDateDisplay(p.date)}</span>${p.reason ? ` · <span style="color:var(--muted);">${p.reason}</span>` : ""}</span>
+              <button type="button" data-perm-del="${p.worker}|||${p.date}" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">Eliminar</button>
+            </div>`).join("");
+        permList.querySelectorAll("button[data-perm-del]").forEach(b => {
+          b.addEventListener("click", () => {
+            const [pw, pd] = b.dataset.permDel.split("|||");
+            appConfig.preJustifications = appConfig.preJustifications.filter(x => !(x.worker === pw && x.date === pd));
+            saveConfig(); renderVacationsPanel(); applyFilters();
+          });
+        });
+      }
+      const permBtn = document.getElementById("btn-perm-add");
+      if (permBtn && !permBtn.dataset.bound) {
+        permBtn.dataset.bound = "1";
+        permBtn.addEventListener("click", () => {
+          const w = document.getElementById("perm-worker").value;
+          const d = document.getElementById("perm-date").value;
+          const r = document.getElementById("perm-reason").value.trim();
+          if (!w || !d) return;
+          if (!Array.isArray(appConfig.preJustifications)) appConfig.preJustifications = [];
+          appConfig.preJustifications = appConfig.preJustifications.filter(x => !(x.worker === w && x.date === d));
+          appConfig.preJustifications.push({ worker: w, date: d, reason: r });
+          document.getElementById("perm-date").value = "";
+          document.getElementById("perm-reason").value = "";
+          saveConfig(); renderVacationsPanel(); applyFilters();
+        });
+      }
+
       if (!Array.isArray(appConfig.holidays)) {
         appConfig.holidays = [...DEFAULT_HOLIDAYS];
       }
@@ -1158,11 +1207,12 @@
         const key = `${r.pin}|${r.fecha}|${r.tienda}`;
         const ov = manualOverrides[key] || {};
         const rule = getDayRule(r.tienda, r.fecha);
+        const preJust = (appConfig.preJustifications || []).find(p => p.worker === r.nombre && p.date === r.fecha);
         return {
           ...r, _key: key,
           dif_min: timeToMinutes(r.hora.slice(0, 5)) - timeToMinutes(rule.in),
-          estado: ov.status || (isOnVacation(r.nombre, r.fecha) ? "Vacaciones" : computeStatus(r.hora, r.tienda, r.fecha)),
-          comentario: ov.comment || ""
+          estado: ov.status || (isOnVacation(r.nombre, r.fecha) ? "Vacaciones" : (preJust ? "Justificado" : computeStatus(r.hora, r.tienda, r.fecha))),
+          comentario: ov.comment || (preJust && preJust.reason ? preJust.reason : "")
         };
       }).filter(r => (!month || r.fecha.startsWith(month)) && (!store || r.tienda === store) && (!onlyActive || !inactive.has(r.pin)) && selectedWorkers.has(r.nombre) && selectedStatuses.has(r.estado));
 
