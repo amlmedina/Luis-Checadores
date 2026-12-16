@@ -696,6 +696,13 @@
         <span id="table-toggle-icon" class="sec-toggle">[+] Mostrar</span>
       </div>
       <div id="table-wrapper" class="table-wrap hidden">
+        <div style="display:grid;grid-template-columns:1.4fr 150px 150px 150px auto;gap:8px;padding:10px;background:var(--surface-alt);border-bottom:1px solid var(--line);align-items:center;">
+          <input type="text" id="tbl-search" placeholder="Buscar colaborador, PIN u observación..." />
+          <input type="date" id="tbl-date" title="Filtrar por fecha" />
+          <select id="tbl-store"><option value="">Todas las sucursales</option></select>
+          <select id="tbl-status"><option value="">Todos los estatus</option></select>
+          <button type="button" id="tbl-clear" class="btn" style="padding:6px 12px;font-size:11.5px;">Limpiar</button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -1424,8 +1431,37 @@
 
     function renderTable() {
       const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const q = (document.getElementById("tbl-search")?.value || "").trim().toLowerCase();
+      const fDate = document.getElementById("tbl-date")?.value || "";
+      const fStore = document.getElementById("tbl-store")?.value || "";
+      const fStatus = document.getElementById("tbl-status")?.value || "";
+
+      const tblStoreSel = document.getElementById("tbl-store");
+      if (tblStoreSel) {
+        const cur = tblStoreSel.value;
+        const stOpts = [...new Set(filteredRecords.map(r => r.tienda || "SinTienda"))].sort();
+        tblStoreSel.innerHTML = '<option value="">Todas las sucursales</option>' + stOpts.map(s => `<option value="${s}">${s}</option>`).join("");
+        tblStoreSel.value = stOpts.includes(cur) ? cur : "";
+      }
+      const tblStatusSel = document.getElementById("tbl-status");
+      if (tblStatusSel && tblStatusSel.options.length <= 1) {
+        tblStatusSel.innerHTML = '<option value="">Todos los estatus</option>' + ALL_STATUSES.map(s => `<option value="${s}">${s}</option>`).join("");
+      }
+
+      const hasTblFilter = Boolean(q || fDate || fStore || fStatus);
+      const tableRecords = filteredRecords.filter(r => {
+        if (fDate && r.fecha !== fDate) return false;
+        if (fStore && (r.tienda || "SinTienda") !== fStore) return false;
+        if (fStatus && r.estado !== fStatus) return false;
+        if (q) {
+          const hay = `${r.pin} ${r.nombre} ${r.comentario || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
       const byDate = {};
-      filteredRecords.forEach(r => {
+      tableRecords.forEach(r => {
         if (!byDate[r.fecha]) byDate[r.fecha] = {};
         const st = r.tienda || "SinTienda";
         if (!byDate[r.fecha][st]) byDate[r.fecha][st] = [];
@@ -1436,12 +1472,12 @@
         const dn = DAY_NAMES[new Date(d + "T12:00:00").getDay()];
         const stores = Object.keys(byDate[d]).sort();
         const totalDay = stores.reduce((acc, st) => acc + byDate[d][st].length, 0);
-        const dayHdr = `<tr data-day-toggle="${d}" style="background:#E6E3DA;font-weight:700;font-size:11.5px;cursor:pointer;"><td colspan="12" style="padding:7px 10px;"><span class="mono" style="margin-right:6px;">[+]</span>${formatDateDisplay(d)} · ${dn} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${totalDay} registros)</span></td></tr>`;
+        const dayHdr = `<tr data-day-toggle="${d}" style="background:#E6E3DA;font-weight:700;font-size:11.5px;cursor:pointer;"><td colspan="12" style="padding:7px 10px;"><span class="mono" style="margin-right:6px;">${hasTblFilter ? "[−]" : "[+]"}</span>${formatDateDisplay(d)} · ${dn} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${totalDay} registros)</span></td></tr>`;
         const storeBlocks = stores.map(st => {
           const stKey = `${d}|||${st}`;
           const stRows = byDate[d][st];
-          const stHdr = `<tr data-day-header="${d}" data-store-toggle="${stKey}" class="hidden" style="background:#F3F1EC;font-weight:600;font-size:11px;color:var(--accent);cursor:pointer;"><td colspan="12" style="padding:5px 10px 5px 22px;"><span class="mono" style="margin-right:6px;">[+]</span>SUCURSAL · ${st} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${stRows.length})</span></td></tr>`;
-          const rows = stRows.sort((a, b) => a.nombre.localeCompare(b.nombre)).map(r => `<tr data-day-row="${d}" data-store-row="${stKey}" class="hidden">
+          const stHdr = `<tr data-day-header="${d}" data-store-toggle="${stKey}" class="${hasTblFilter ? "" : "hidden"}" style="background:#F3F1EC;font-weight:600;font-size:11px;color:var(--accent);cursor:pointer;"><td colspan="12" style="padding:5px 10px 5px 22px;"><span class="mono" style="margin-right:6px;">${hasTblFilter ? "[−]" : "[+]"}</span>SUCURSAL · ${st} <span style="font-weight:400;color:var(--muted);margin-left:6px;">(${stRows.length})</span></td></tr>`;
+          const rows = stRows.sort((a, b) => a.nombre.localeCompare(b.nombre)).map(r => `<tr data-day-row="${d}" data-store-row="${stKey}" class="${hasTblFilter ? "" : "hidden"}">
             <td class="mono">${r.pin}</td><td style="font-weight:600;">${r.nombre}</td><td class="mono">${formatDateDisplay(r.fecha)}</td>
             <td class="mono">${r.hora}</td><td class="num ${r.dif_min > 0 ? 'sig-late' : 'sig-ok'}">${r.dif_min > 0 ? '+' + r.dif_min : r.dif_min}</td>
             <td class="mono">${r.salida_comer || "-"}</td><td class="mono">${r.regreso_comer || "-"}</td><td class="mono">${r.salida || "-"}</td>
@@ -1532,6 +1568,11 @@
       saveConfig(); renderVacationsPanel(); applyFilters();
     });
     ["f-month", "f-store", "f-only-active"].forEach(id => document.getElementById(id).addEventListener("input", applyFilters));
+    ["tbl-search", "tbl-date", "tbl-store", "tbl-status"].forEach(id => document.getElementById(id).addEventListener("input", renderTable));
+    document.getElementById("tbl-clear").addEventListener("click", () => {
+      ["tbl-search", "tbl-date", "tbl-store", "tbl-status"].forEach(id => { document.getElementById(id).value = ""; });
+      renderTable();
+    });
     document.getElementById("btn-workers-dd").addEventListener("click", () => document.getElementById("workers-dd-menu").classList.toggle("hidden"));
     document.getElementById("btn-workers-all").addEventListener("click", () => {
       document.querySelectorAll("#workers-checkboxes input").forEach(cb => { cb.checked = true; selectedWorkers.add(cb.value); });
