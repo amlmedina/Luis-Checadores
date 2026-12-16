@@ -1199,7 +1199,10 @@
       const days = [...new Set(filteredRecords.map(r => r.fecha))].sort();
       const stores = [...new Set(filteredRecords.map(r => r.tienda || "SinTienda"))].sort();
       const map = {};
-      filteredRecords.forEach(r => { map[`${r.tienda || "SinTienda"}|${r.nombre}|${r.fecha}`] = r; });
+      filteredRecords.forEach(r => {
+        const k = `${r.tienda || "SinTienda"}|${r.nombre}|${r.fecha}`;
+        if (!map[k] || (r.hora && r.hora !== "-" && (!map[k].hora || map[k].hora === "-" || r.hora < map[k].hora))) map[k] = r;
+      });
 
       const thead = `<thead><tr><th class="sticky-col">Colaborador</th>${days.map(d => {
         const dn = DAY_SHORT[new Date(d + "T12:00:00").getDay()];
