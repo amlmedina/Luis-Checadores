@@ -847,7 +847,7 @@
         localStorage.setItem("checador_employees", JSON.stringify(employeeNames));
       }
 
-      allRecords = (data.records || []).map(r => {
+      const rawMapped = (data.records || []).map(r => {
         const rawTienda = r.tienda === "Inde" ? "Independencia" : r.tienda;
         const homeStore = appConfig.homeStores && appConfig.homeStores[r.pin];
         return {
@@ -856,6 +856,27 @@
           tienda: homeStore || rawTienda,
           nombre: employeeNames[r.pin] || r.nombre
         };
+      });
+
+      // Consolidar múltiples filas del mismo colaborador y día en un solo registro
+      const byPinDay = {};
+      rawMapped.forEach(r => {
+        const k = `${r.pin}|||${r.fecha}`;
+        if (!byPinDay[k]) {
+          byPinDay[k] = { ...r, _punches: [] };
+        }
+        [r.hora, r.comida_sal, r.comida_reg, r.salida].forEach(t => {
+          if (t && t !== "-" && !byPinDay[k]._punches.includes(t)) byPinDay[k]._punches.push(t);
+        });
+      });
+      allRecords = Object.values(byPinDay).map(r => {
+        const p = r._punches.sort();
+        delete r._punches;
+        if (p.length >= 1) r.hora = p[0];
+        if (p.length === 2) { r.comida_sal = "-"; r.comida_reg = "-"; r.salida = p[1]; }
+        else if (p.length === 3) { r.comida_sal = p[1]; r.comida_reg = "-"; r.salida = p[2]; }
+        else if (p.length >= 4) { r.comida_sal = p[1]; r.comida_reg = p[2]; r.salida = p[p.length - 1]; }
+        return r;
       });
 
       const meta = data.metadata || {};
